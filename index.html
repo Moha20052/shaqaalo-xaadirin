@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="so">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Employee Attendance</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172238;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}
+header{background:#172b55;color:#fff;padding:20px max(18px,calc((100% - 1100px)/2))}
+header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#d7e0f2}
+main{max-width:1100px;margin:24px auto;padding:0 16px}.card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:16px}
+h2,h3{margin:0 0 14px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px}
+label{font-size:13px;color:#66738a;font-weight:bold}input,select{padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;width:100%}
+button{border:0;border-radius:8px;padding:11px 15px;background:#2457d6;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#e8eefb;color:#24458d}button.danger{background:#c63b4b}button:disabled{opacity:.5}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{background:#f7f9fd;border-radius:10px;padding:14px}.metric small{color:#64748b}.metric strong{display:block;font-size:26px;margin-top:4px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e5eaf1}th{background:#f7f9fc;font-size:13px;color:#5d6a80}.scroll{overflow:auto}
+.msg{padding:10px;border-radius:8px;margin:10px 0;background:#eef4ff;color:#254b91}.error{background:#fff0f0;color:#a62b36}.success{background:#eaf8f0;color:#176b42}
+.muted{color:#68758a;font-size:13px}.tabs button.active{background:#172b55}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}header{padding:18px}}
+</style>
+</head>
+<body>
+<header><h1>Employee Attendance System</h1><p>Maamulka shaqaalaha iyo xaadirinta</p></header>
+<main>
+<div id="message" class="msg hidden"></div>
+<section id="setup" class="card hidden">
+<h2>Samee Admin-ka koowaad</h2>
+<p class="muted">Hal mar oo keliya. Geli furaha bootstrap-ka aad Cloudflare ku kaydisay.</p>
+<form id="setupForm" class="row">
+<div class="field"><label>Admin username</label><input id="setupUser" required autocomplete="username"></div>
+<div class="field"><label>Magaca Admin-ka</label><input id="setupName" required></div>
+<div class="field"><label>Password (ugu yaraan 10 xaraf)</label><input id="setupPass" type="password" minlength="10" required></div>
+<div class="field"><label>Bootstrap secret</label><input id="setupSecret" type="password" required></div>
+<button>Samee Admin</button></form>
+</section>
+<section id="login" class="card">
+<h2>Login</h2>
+<form id="loginForm" class="row">
+<div class="field"><label>Username</label><input id="loginUser" required autocomplete="username"></div>
+<div class="field"><label>Password</label><input id="loginPass" type="password" required autocomplete="current-password"></div>
+<button>Gal</button></form>
+<p class="muted">Shaqaale kasta wuxuu isticmaalaa username iyo password-kiisa.</p>
+</section>
+<section id="app" class="hidden">
+<div class="card row" style="justify-content:space-between;align-items:center">
+<div><b id="welcome"></b><div class="muted" id="roleLabel"></div></div><button class="secondary" id="logout">Ka bax</button>
+</div>
+<div id="adminArea" class="hidden">
+<nav class="tabs"><button class="active" data-view="adminHome">Guudmar</button><button class="secondary" data-view="staff">Shaqaalaha & Accounts</button><button class="secondary" data-view="mark">Diiwaangeli xaadirinta</button></nav>
+<section id="adminHome" class="card">
+<h2>Warbixin guud</h2><div class="grid">
+<div class="metric"><small>Shaqaale</small><strong id="mStaff">0</strong></div>
+<div class="metric"><small>Jooga maanta</small><strong id="mPresent">0</strong></div>
+<div class="metric"><small>Maqan maanta</small><strong id="mAbsent">0</strong></div>
+<div class="metric"><small>Daahay maanta</small><strong id="mLate">0</strong></div>
+</div>
+<div class="row" style="margin-top:15px"><div class="field"><label>Nooca warbixinta</label><select id="reportType"><option value="month">Bil</option><option value="year">Sanad</option></select></div><div class="field" id="monthWrap"><label>Bisha</label><input type="month" id="monthReport"></div><div class="field hidden" id="yearWrap"><label>Sanadka</label><input type="number" id="yearReport" min="2000" max="2100"></div><button id="loadMonth" class="secondary">Eeg warbixinta</button><button id="exportCsv" class="secondary">CSV soo dejiso</button></div>
+<div id="monthResults" class="scroll"></div>
+</section>
+<section id="staff" class="card hidden">
+<h2>Abuur account shaqaale</h2>
+<form id="createForm" class="row">
+<div class="field"><label>Username</label><input id="newUser" required pattern="[A-Za-z0-9._-]{3,30}" placeholder="tusaale: axmed01"></div>
+<div class="field"><label>Magaca shaqaalaha</label><input id="newName" required></div>
+<div class="field"><label>Waax / Shaqo</label><input id="newDept"></div>
+<div class="field"><label>Password</label><input id="newPass" type="password" minlength="10" required></div>
+<button>Abuur account</button></form>
+<p class="muted">Ugu badnaan 50 shaqaale. Username-ku ha ka koobnaado xarfo Ingiriisi, tiro, dhibic, underscore ama dash.</p>
+<h3>Liiska accounts-ka</h3><div id="staffList" class="scroll"></div>
+</section>
+<section id="mark" class="card hidden">
+<h2>Xaadirinta</h2>
+<form id="markForm" class="row">
+<div class="field"><label>Shaqaale</label><select id="markEmployee" required></select></div>
+<div class="field"><label>Taariikh</label><input type="date" id="markDate" required></div>
+<div class="field"><label>Xaalad</label><select id="markStatus"><option value="present">Jooga</option><option value="absent">Maqan</option><option value="late">Daahay</option><option value="leave">Fasax</option></select></div>
+<div class="field"><label>Faallo</label><input id="markNote"></div>
+<button>Kaydi</button></form>
+</section>
+</div>
+<section id="employeeArea" class="card hidden">
+<h2>Xaadirintayda</h2><div class="row">
+<div class="field"><label>Bil</label><input type="month" id="myMonth"></div><button id="loadMine">Eeg</button>
+</div><div class="grid">
+<div class="metric"><small>Joogay</small><strong id="myPresent">0</strong></div><div class="metric"><small>Maqnaa</small><strong id="myAbsent">0</strong></div><div class="metric"><small>Daahay</small><strong id="myLate">0</strong></div><div class="metric"><small>Fasax</small><strong id="myLeave">0</strong></div>
+</div><div id="myRecords" class="scroll" style="margin-top:15px"></div>
+</section>
+</section>
+</main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://aqelrbwbwkmpgqdoorer.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6fGY1c3kFmW9pU7fyciEOw_am8832xW';
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let session=null, profile=null, staffCache=[], reportCache=[];
+const today=()=>new Date().toLocaleDateString('en-CA');
+function msg(t,err=false){$('message').textContent=t;$('message').className='msg '+(err?'error':'success');}
+function clearMsg(){$('message').className='msg hidden';}
+async function api(action,data={}) {
+ const {data:{session:s}}=await supabase.auth.getSession();
+ const res=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',...(s?{Authorization:'Bearer '+s.access_token}:{})},body:JSON.stringify({action,...data})});
+ const j=await res.json();if(!res.ok)throw new Error(j.error||'Codsi wuu fashilmay');return j;
+}
+async function loadProfile(){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return null;
+ const {data,error}=await supabase.from('profiles').select('*').eq('id',user.id).single();
+ if(error)throw error;return data;
+}
+function showApp(){
+ $('login').classList.add('hidden');$('setup').classList.add('hidden');$('app').classList.remove('hidden');
+ $('welcome').textContent='Ku soo dhawoow, '+profile.full_name;$('roleLabel').textContent=profile.role==='admin'?'Administrator':'Shaqaale';
+ if(profile.role==='admin'){$('adminArea').classList.remove('hidden');$('employeeArea').classList.add('hidden');adminLoad();}
+ else{$('employeeArea').classList.remove('hidden');$('adminArea').classList.add('hidden');$('myMonth').value=today().slice(0,7);loadMine();}
+}
+async function checkSetup(){
+ try{const r=await fetch('/api/admin?status=setup');const j=await r.json();if(j.needsSetup)$('setup').classList.remove('hidden');}catch(e){}
+}
+$('setupForm').onsubmit=async e=>{e.preventDefault();clearMsg();try{
+ await api('bootstrap',{username:$('setupUser').value.trim(),full_name:$('setupName').value.trim(),password:$('setupPass').value,bootstrap_secret:$('setupSecret').value});
+ msg('Admin waa la sameeyay. Hadda ku gal login-ka.');$('setupForm').reset();$('setup').classList.add('hidden');
+}catch(e){msg(e.message,true)}};
+$('loginForm').onsubmit=async e=>{e.preventDefault();clearMsg();try{
+ const username=$('loginUser').value.trim().toLowerCase();const email=username+'@staff.attendance.invalid';
+ const {error}=await supabase.auth.signInWithPassword({email,password:$('loginPass').value});if(error)throw error;
+ profile=await loadProfile();if(!profile||!profile.active)throw new Error('Account-kan ma shaqaynayo. La xiriir Admin-ka.');
+ showApp();msg('Waad gashay system-ka.');
+}catch(e){await supabase.auth.signOut();msg('Login wuu fashilmay: '+e.message,true)}};
+$('logout').onclick=async()=>{await supabase.auth.signOut();session=null;profile=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');msg('Waad ka baxday.');};
+function statusLabel(s){return ({present:'Jooga',absent:'Maqan',late:'Daahay',leave:'Fasax'})[s]||s}
+function table(rows,headers,renderRow){return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(renderRow).join('')+'</tbody></table>'}
+async function adminLoad(){
+ const {data:staff,error}=await supabase.from('profiles').select('*').eq('role','employee').order('full_name');if(error)throw error;staffCache=staff||[];
+ $('mStaff').textContent=staffCache.length;
+ $('markEmployee').innerHTML=staffCache.map(x=>`<option value="${x.id}">${safe(x.full_name)}</option>`).join('');
+ $('staffList').innerHTML=table(staffCache,['Magac','Username','Waax','Xaalad','Fal'],x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.username)}</td><td>${safe(x.department||'-')}</td><td>${x.active?'Firfircoon':'Xiran'}</td><td><button class="secondary" data-reset="${x.id}">Beddel password</button> <button class="secondary" data-toggle="${x.id}" data-active="${x.active}">${x.active?'Xir':'Fur'}</button> <button class="danger" data-delete="${x.id}">Tirtir</button></td></tr>`);
+ $('staffList').querySelectorAll('[data-username]').forEach(b=>b.onclick=async()=>{let u=prompt('Username cusub:',b.dataset.current);if(!u)return;try{await api('update_username',{user_id:b.dataset.username,username:u.trim().toLowerCase()});await adminLoad();msg('Username-ka waa la beddelay.')}catch(e){msg(e.message,true)}});
+ $('staffList').querySelectorAll('[data-reset]').forEach(b=>b.onclick=async()=>{let p=prompt('Geli password cusub (ugu yaraan 10 xaraf):');if(!p)return;if(p.length<10)return msg('Password-ku ha ahaado ugu yaraan 10 xaraf.',true);try{await api('reset_password',{user_id:b.dataset.reset,password:p});msg('Password-ka waa la beddelay.')}catch(e){msg(e.message,true)}});
+ $('staffList').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{try{await api('set_active',{user_id:b.dataset.toggle,active:b.dataset.active!=='true'});await adminLoad();msg('Xaaladda account-ka waa la beddelay.')}catch(e){msg(e.message,true)}});
+ $('staffList').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Ma hubtaa inaad tirtirayso account-kan iyo xogtiisa?'))return;try{await api('delete_user',{user_id:b.dataset.delete});await adminLoad();msg('Account-ka waa la tirtiray.')}catch(e){msg(e.message,true)}});
+ const {data:todayRows}=await supabase.from('attendance').select('status').eq('work_date',today());
+ const rr=todayRows||[];$('mPresent').textContent=rr.filter(x=>x.status==='present').length;$('mAbsent').textContent=rr.filter(x=>x.status==='absent').length;$('mLate').textContent=rr.filter(x=>x.status==='late').length;
+}
+$('createForm').onsubmit=async e=>{e.preventDefault();try{await api('create_user',{username:$('newUser').value.trim().toLowerCase(),full_name:$('newName').value.trim(),department:$('newDept').value.trim(),password:$('newPass').value});e.target.reset();await adminLoad();msg('Account-ka shaqaalaha waa la sameeyay.');}catch(e){msg(e.message,true)}};
+$('markForm').onsubmit=async e=>{e.preventDefault();try{const {error}=await supabase.from('attendance').upsert({employee_id:$('markEmployee').value,work_date:$('markDate').value,status:$('markStatus').value,note:$('markNote').value||null,marked_by:(await supabase.auth.getUser()).data.user.id},{onConflict:'employee_id,work_date'});if(error)throw error;msg('Xaadirinta waa la kaydiyey.');await adminLoad();}catch(e){msg(e.message,true)}};
+$('loadMonth').onclick=loadMonth;
+async function loadMonth(){const month=$('monthReport').value;if(!month)return;const start=month+'-01',end=month+'-31';const {data,error}=await supabase.from('attendance').select('employee_id,work_date,status,profiles!attendance_employee_id_fkey(full_name,username)').gte('work_date',start).lte('work_date',end).order('work_date');if(error)return msg(error.message,true);reportCache=data||[];const agg={};for(const r of reportCache){const id=r.employee_id;agg[id]??={name:r.profiles?.full_name||'',username:r.profiles?.username||'',present:0,absent:0,late:0,leave:0,dates:[]};agg[id][r.status]++;if(r.status==='absent')agg[id].dates.push(r.work_date);}
+const rows=Object.values(agg);$('monthResults').innerHTML=table(rows,['Shaqaale','Username','Joogay','Maqnaa','Daahay','Fasax','Taariikhaha maqnaanshaha'],r=>`<tr><td>${safe(r.name)}</td><td>${safe(r.username)}</td><td>${r.present}</td><td><b>${r.absent}</b></td><td>${r.late}</td><td>${r.leave}</td><td>${r.dates.join(', ')||'-'}</td></tr>`);}
+$('exportCsv').onclick=()=>{if(!reportCache.length)return msg('Marka hore samee warbixin bille.',true);const rows=[['Shaqaale','Username','Taariikh','Xaalad'],...reportCache.map(r=>[r.profiles?.full_name,r.profiles?.username,r.work_date,statusLabel(r.status)])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='attendance-month.csv';a.click();URL.revokeObjectURL(a.href);};
+$('loadMine').onclick=loadMine;
+async function loadMine(){const month=$('myMonth').value;if(!month)return;const [yy,mm]=month.split('-').map(Number);const end=new Date(yy,mm,0).toLocaleDateString('en-CA');const {data,error}=await supabase.from('attendance').select('*').gte('work_date',month+'-01').lte('work_date',end).order('work_date');if(error)return msg(error.message,true);const rows=data||[];for(const s of ['present','absent','late','leave'])$('my'+s[0].toUpperCase()+s.slice(1)).textContent=rows.filter(x=>x.status===s).length;$('myRecords').innerHTML=table(rows,['Taariikh','Xaalad','Faallo'],r=>`<tr><td>${r.work_date}</td><td>${statusLabel(r.status)}</td><td>${safe(r.note||'-')}</td></tr>`);}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-view]').forEach(x=>{x.classList.remove('active');x.classList.add('secondary')});b.classList.add('active');b.classList.remove('secondary');['adminHome','staff','mark'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.view));});
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('monthReport').value=today().slice(0,7);$('yearReport').value=today().slice(0,4);$('myMonth').value=today().slice(0,7);$('markDate').value=today();checkSetup();
+</script>
+</body></html>
